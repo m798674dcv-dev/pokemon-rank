@@ -66,13 +66,15 @@ h2 small{font-size:13px;color:var(--mut);font-weight:500}
 .rk.go{outline:3px dashed var(--red);outline-offset:-3px;background:light-dark(#ffe9e4,#3a1a14)}
 .rk .n{font-size:13px;color:var(--mut);margin-right:6px}
 .rk strong{font-size:18px}
+.rk .b{display:flex;align-items:center;gap:8px}
+.ic{width:44px;height:44px;object-fit:contain;flex:none}
 </style>
 <main class="wrap">
 <h2>順位 <small id="rhint">5枠まで</small></h2>
 <div class="ranks" id="ranks"></div>
 
 <style>
-.log{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.log{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
 .log li{background:var(--sub);border-radius:10px;padding:6px 10px;font-size:15px;display:flex;gap:6px}
 .log i{font-style:normal;color:var(--mut);font-size:12px;align-self:center}
 .empty{color:var(--mut);font-size:14px}
@@ -117,8 +119,10 @@ h2 small{font-size:13px;color:var(--mut);font-weight:500}
 .sr .p{font-weight:800;color:var(--red);width:2.4em;font-size:18px}
 .sr .n{font-size:12px;color:#777;width:4.2em}
 .sr strong{font-size:19px}
-.sl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 10px;font-size:13px;margin:0;padding:0;list-style:none}
-.sl.s{font-size:11px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px 10px;font-size:13px;margin:0;padding:0;list-style:none}
+.sl.s{font-size:11px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.sr .ic{width:34px;height:34px;align-self:center}
+.sr{align-items:center}
 .sl li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sl i{font-style:normal;color:#888}
 .ov .x{margin-top:auto;background:#ffffff30;color:#fff;font-size:14px}
@@ -187,10 +191,10 @@ function render(){
   $('hint').textContent=pend!==null?'下の空いている順位をタップして登録':full()?'スクショ画面で記録を残せます':'出たポケモンを順位に登録すると次に進めます';
   $('ranks').innerHTML=S.ranks.map((r,i)=>{
     const cls=r!==null?'ok':pend!==null?'go':'';
-    const body=r!==null?`<span><span class="n">${no(r)}</span><strong>${esc(NAMES[r-1])}</strong></span>`:`<span class="e">${pend!==null?'ここに登録':'—'}</span>`;
+    const body=r!==null?`<span class="b"><img class="ic" src="${img(r)}" alt="" onerror="this.remove()"><span><span class="n">${no(r)}</span><strong>${esc(NAMES[r-1])}</strong></span></span>`:`<span class="e">${pend!==null?'ここに登録':'—'}</span>`;
     return `<button class="rk ${cls}" data-i="${i}" ${r!==null||pend===null?'disabled style="opacity:1"':''}><span class="p">${i+1}位</span>${body}</button>`}).join('');
   $('rhint').textContent=S.ranks.filter(r=>r!==null).length+' / 5';
-  $('log').innerHTML=S.log.length?S.log.map((id,i)=>`<li><i>${i+1}.</i><span>${no(id)} ${esc(NAMES[id-1])}</span></li>`).join(''):'<li class="empty" style="background:none">まだありません</li>';
+  $('log').innerHTML=S.log.length?S.log.map((id,i)=>`<li><i>${i+1}.</i><span>${no(id)}</span></li>`).join(''):'<li class="empty" style="background:none">まだありません</li>';
   $('lhint').textContent=S.log.length+'匹';
   $('nodup').checked=S.nodup;
   $('gens').innerHTML=[1,2,3,4,5,6,7,8,9].map(g=>`<button data-g="${g}" aria-pressed="${S.gens.includes(g)}">第${g}世代</button>`).join('');
@@ -208,9 +212,10 @@ $('ranks').onclick=e=>{
 };
 $('undo').onclick=()=>{
   if(!S.log.length)return;
-  const last=S.log.pop();
-  if(S.pending===last)S.pending=null;else{const k=S.ranks.indexOf(last);if(k>=0)S.ranks[k]=null}
-  S.pending=null;save();showCard(S.log.length?null:null);render();
+  if(S.pending!==null){S.log.pop();S.pending=null;save();showCard(null);render();return}
+  const last=S.log[S.log.length-1];const k=S.ranks.indexOf(last);
+  if(k>=0)S.ranks[k]=null;
+  S.pending=last;save();showCard(last,false);render();
 };
 $('ttl').oninput=e=>{S.title=e.target.value;save()};
 $('nodup').onchange=e=>{S.nodup=e.target.checked;save();render()};
@@ -225,9 +230,9 @@ $('yes').onclick=()=>{S.log=[];S.ranks=[null,null,null,null,null];S.pending=null
 $('shot').onclick=()=>{
   $('sT').textContent=S.title||'ポケモンランダム順位';
   const d=new Date();$('sD').textContent=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ・ ${S.log.length}匹出現`;
-  $('sR').innerHTML=S.ranks.map((r,i)=>`<div class="sr"><span class="p">${i+1}位</span>${r!==null?`<span class="n">${no(r)}</span><strong>${esc(NAMES[r-1])}</strong>`:'<span style="color:#aaa">—</span>'}</div>`).join('');
-  $('sL').className='sl'+(S.log.length>24?' s':'');
-  $('sL').innerHTML=S.log.length?S.log.map((id,i)=>`<li><i>${i+1}.</i> ${no(id).slice(3)} ${esc(NAMES[id-1])}</li>`).join(''):'<li>なし</li>';
+  $('sR').innerHTML=S.ranks.map((r,i)=>`<div class="sr"><span class="p">${i+1}位</span>${r!==null?`<img class="ic" src="${img(r)}" alt="" onerror="this.remove()"><span class="n">${no(r)}</span><strong>${esc(NAMES[r-1])}</strong>`:'<span style="color:#aaa">—</span>'}</div>`).join('');
+  $('sL').className='sl'+(S.log.length>36?' s':'');
+  $('sL').innerHTML=S.log.length?S.log.map((id,i)=>`<li><i>${i+1}.</i> ${no(id)}</li>`).join(''):'<li>なし</li>';
   $('ov').classList.add('on');
 };
 $('ov').onclick=()=>$('ov').classList.remove('on');
